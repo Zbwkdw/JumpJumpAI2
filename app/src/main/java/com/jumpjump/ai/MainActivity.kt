@@ -10,6 +10,8 @@ import android.widget.TextView
 
 class MainActivity : Activity() {
 
+    private lateinit var status: TextView
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -26,16 +28,56 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
         }
 
-        val status = TextView(this).apply {
-            text = "系统初始化完成"
+        status = TextView(this).apply {
+            text = "请先开启无障碍服务"
             textSize = 18f
             gravity = Gravity.CENTER
         }
 
         val button = Button(this).apply {
-            text = "启动辅助"
+            text = "识别并尝试跳跃"
+
             setOnClickListener {
-                status.text = "等待屏幕识别模块..."
+                val service = AutoClickService.instance
+
+                if (service == null) {
+                    status.text = "请先开启 JumpJump AI 无障碍服务"
+                    return@setOnClickListener
+                }
+
+                status.text = "正在识别屏幕..."
+
+                service.captureScreen { bitmap ->
+                    if (bitmap == null) {
+                        status.text = "截图失败，请检查系统权限"
+                        return@captureScreen
+                    }
+
+                    val result = ScreenAnalyzer().analyze(bitmap)
+
+                    if (result == null) {
+                        status.text = "未识别到棋子或目标平台"
+                        bitmap.recycle()
+                        return@captureScreen
+                    }
+
+                    val controller = JumpController()
+
+                    val success = controller.jump(
+                        result.player,
+                        result.platform,
+                        bitmap.width / 2f,
+                        bitmap.height * 0.8f
+                    )
+
+                    status.text = if (success) {
+                        "已发送跳跃指令，距离：${result.distance.toInt()}"
+                    } else {
+                        "跳跃指令发送失败"
+                    }
+
+                    bitmap.recycle()
+                }
             }
         }
 
