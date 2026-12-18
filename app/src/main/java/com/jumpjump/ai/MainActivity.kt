@@ -1,6 +1,8 @@
 package com.jumpjump.ai
 
 import android.app.Activity
+import android.content.Intent
+import android.provider.Settings
 import android.os.Bundle
 import android.graphics.Color
 import android.view.Gravity
@@ -34,56 +36,33 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
         }
 
-        val button = Button(this).apply {
-            text = "识别并尝试跳跃"
+        val settingButton = Button(this).apply {
+            text = "开启无障碍服务"
+            setOnClickListener {
+                startActivity(
+                    Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                )
+            }
+        }
 
+        val testButton = Button(this).apply {
+            text = "测试自动按压"
             setOnClickListener {
                 val service = AutoClickService.instance
 
                 if (service == null) {
-                    status.text = "请先开启 JumpJump AI 无障碍服务"
-                    return@setOnClickListener
-                }
-
-                status.text = "正在识别屏幕..."
-
-                service.captureScreen { bitmap ->
-                    if (bitmap == null) {
-                        status.text = "截图失败，请检查系统权限"
-                        return@captureScreen
-                    }
-
-                    val result = ScreenAnalyzer().analyze(bitmap)
-
-                    if (result == null) {
-                        status.text = "未识别到棋子或目标平台"
-                        bitmap.recycle()
-                        return@captureScreen
-                    }
-
-                    val controller = JumpController()
-
-                    val success = controller.jump(
-                        result.player,
-                        result.platform,
-                        bitmap.width / 2f,
-                        bitmap.height * 0.8f
-                    )
-
-                    status.text = if (success) {
-                        "已发送跳跃指令，距离：${result.distance.toInt()}"
-                    } else {
-                        "跳跃指令发送失败"
-                    }
-
-                    bitmap.recycle()
+                    status.text = "无障碍服务尚未开启"
+                } else {
+                    service.pressScreen(540f, 1200f, 300L)
+                    status.text = "已发送测试按压指令"
                 }
             }
         }
 
         layout.addView(title)
         layout.addView(status)
-        layout.addView(button)
+        layout.addView(settingButton)
+        layout.addView(testButton)
 
         setContentView(layout)
     }
